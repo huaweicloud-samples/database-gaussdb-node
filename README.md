@@ -15,29 +15,26 @@ This repo is a monorepo which contains the core [gaussdb-node](https://github.co
 
 ## Install
 
-### Published version 0.2.3
+### Published version 0.2.4
 
 The maintained npm package is [gaussdb-nodejs](https://www.npmjs.com/package/gaussdb-nodejs).
 Install it directly and import from `gaussdb-nodejs`:
 
 ```sh
-npm install gaussdb-nodejs@0.2.3 --registry=https://registry.npmjs.org/
+npm install gaussdb-nodejs@0.2.4 --registry=https://registry.npmjs.org/
 ```
 
 To keep existing `require('gaussdb-node')` or `import ... from 'gaussdb-node'`
 code, install the same package using an npm alias:
 
 ```sh
-npm install gaussdb-node@npm:gaussdb-nodejs@0.2.3 --registry=https://registry.npmjs.org/
+npm install gaussdb-node@npm:gaussdb-nodejs@0.2.4 --registry=https://registry.npmjs.org/
 ```
-
-The old unscoped `gaussdb-node` package has not received this release.
-Do not use `npm install gaussdb-node@0.2.3` for this version.
 
 The companion packages are `gaussdb-nodejs-connection-string`,
 `gaussdb-nodejs-pool`, `gaussdb-nodejs-protocol`, `gaussdb-nodejs-cursor`,
-and `gaussdb-nodejs-query-stream`. The pool package is version 0.2.5;
-the other companion packages are version 0.2.3.
+and `gaussdb-nodejs-query-stream`. The protocol package is version 0.2.4,
+the pool package is version 0.2.5, and the other companion packages are version 0.2.3.
 `gaussdb-cloudflare` remains the existing optional package.
 
 Full database CI passes on Node.js 14, 15, 16, 18, 20, 22, 23 and 24.
@@ -52,13 +49,13 @@ full database integration testing on the additional versions.
 
 `Client` 和 `Pool` 使用现有连接配置。驱动根据服务端的认证请求选择 SM3，并使用服务端下发的迭代次数。运行环境要求及检查方法见[驱动包 README](packages/gaussdb-node/README.md#sm3-口令认证)。
 
-## SHA256 认证迭代次数（0.2.3）
+## SHA256 认证迭代次数
 
 `sha256Iterations` 用于设置客户端进行 SHA256 密码认证计算时的迭代次数。
 
 | 配置 | 含义 |
 | --- | --- |
-| 不配置 | 当前 0.2.3 默认使用 **2048** 次 |
+| 不配置 | 默认使用 **2048** 次 |
 | `sha256Iterations: 'server'` | 使用服务端在本次认证报文中下发的迭代次数 |
 | `sha256Iterations: 10000` | 显式使用 **10000** 次；可指定 1 到 10000000 之间的整数 |
 
