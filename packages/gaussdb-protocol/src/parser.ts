@@ -24,6 +24,7 @@ import {
   BackendMessage,
   MessageName,
   AuthenticationMD5Password,
+  AuthenticationSM3Password,
   // AuthenticationSHA256Password is imported but not used - temporarily commented
   // AuthenticationSHA256Password,
   NoticeMessage,
@@ -369,6 +370,8 @@ export class Parser {
         message.name = 'authenticationSASLFinal'
         message.data = this.reader.string(length - 8)
         break
+      case 13: // GaussDB AuthenticationSM3Password
+        return new AuthenticationSM3Password(length, this.reader.bytes(length - 8))
       default:
         throw new Error('Unknown authenticationOk message type ' + code)
     }

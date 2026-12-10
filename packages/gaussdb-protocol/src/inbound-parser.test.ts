@@ -3,7 +3,7 @@ import BufferList from './testing/buffer-list'
 import { parse } from '.'
 import assert from 'assert'
 import { PassThrough } from 'stream'
-import { BackendMessage } from './messages'
+import { AuthenticationSM3Password, BackendMessage } from './messages'
 
 const authOkBuffer = buffers.authenticationOk()
 const paramStatusBuffer = buffers.parameterStatus('client_encoding', 'UTF8')
@@ -670,6 +670,20 @@ describe('GaussDBPacketStream', function () {
       const dataRow = messages[1] as any
       assert.strictEqual(dataRow.fields[0], null)
     })
+  })
+
+  it('parses a fragmented GaussDB SM3 authentication request', async function () {
+    const challenge = new BufferList()
+      .addInt32(3)
+      .add(Buffer.from('01ab'.repeat(16) + '09ef3412'))
+      .addInt32(10000)
+      .join()
+    const packet = new BufferList().addInt32(13).add(challenge).join(true, 'R')
+
+    const [auth, ok] = await parseBuffers([packet.subarray(0, 21), Buffer.concat([packet.subarray(21), authOkBuffer])])
+
+    assert.deepStrictEqual(auth, new AuthenticationSM3Password(88, challenge))
+    assert.strictEqual(ok.name, 'authenticationOk')
   })
 
   // ──────────────────────────────────────────────
