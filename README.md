@@ -46,6 +46,12 @@ checked on every major version from 14 through 26; this does not constitute
 full database integration testing on the additional versions.
 
 
+## SM3 口令认证
+
+驱动支持 GaussDB SM3 口令认证。将服务端的 `password_encryption_type` 设为 `3` 后，新建或重设目标账号的密码，并为该账号配置 `sm3` 接入认证规则。
+
+`Client` 和 `Pool` 使用现有连接配置。驱动根据服务端的认证请求选择 SM3，并使用服务端下发的迭代次数。运行环境要求及检查方法见[驱动包 README](packages/gaussdb-node/README.md#sm3-口令认证)。
+
 ## SHA256 认证迭代次数（0.2.3）
 
 `sha256Iterations` 用于设置客户端进行 SHA256 密码认证计算时的迭代次数。

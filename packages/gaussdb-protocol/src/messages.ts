@@ -27,6 +27,7 @@ export type MessageName =
   | 'authenticationSASLContinue'
   | 'authenticationSASLFinal'
   | 'authenticationSHA256Password'
+  | 'authenticationSM3Password'
   | 'error'
   | 'notice'
 
@@ -194,6 +195,14 @@ export class AuthenticationMD5Password implements BackendMessage {
 
 export class AuthenticationSHA256Password implements BackendMessage {
   public readonly name: MessageName = 'authenticationSHA256Password'
+  constructor(
+    public readonly length: number,
+    public readonly data: Buffer
+  ) {}
+}
+
+export class AuthenticationSM3Password implements BackendMessage {
+  public readonly name: MessageName = 'authenticationSM3Password'
   constructor(
     public readonly length: number,
     public readonly data: Buffer

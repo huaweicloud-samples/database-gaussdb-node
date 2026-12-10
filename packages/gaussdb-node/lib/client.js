@@ -10,6 +10,7 @@ const Query = require('./query')
 const defaults = require('./defaults')
 const Connection = require('./connection')
 const crypto = require('./crypto/utils')
+const { gaussdbSm3PasswordHash } = require('./crypto/rfc5802')
 const HostChooser = require('./host-chooser')
 const HostStatusTracker = require('./host-status-tracker')
 const { clearTimeout } = require('timers')
@@ -317,6 +318,7 @@ class Client extends EventEmitter {
     con.on('authenticationMD5Password', this._handleAuthMD5Password.bind(this))
     // password request handling
     con.on('authenticationSHA256Password', this._handleAuthSHA256Password.bind(this))
+    con.on('authenticationSM3Password', this._handleAuthSM3Password.bind(this))
     // password request handling (SASL)
     con.on('authenticationSASL', this._handleAuthSASL.bind(this))
     con.on('authenticationSASLContinue', this._handleAuthSASLContinue.bind(this))
@@ -406,6 +408,18 @@ class Client extends EventEmitter {
         this.connection.password(hashedPassword)
       } catch (e) {
         this.emit('error', e)
+      }
+    })
+  }
+
+  _handleAuthSM3Password(msg) {
+    const con = this.connection
+    this._checkPgPass(async () => {
+      try {
+        const proof = await gaussdbSm3PasswordHash(this.password, msg.data)
+        con.password(proof)
+      } catch (err) {
+        con.emit('error', err)
       }
     })
   }

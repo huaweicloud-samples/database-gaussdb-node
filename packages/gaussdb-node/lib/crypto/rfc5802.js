@@ -1,6 +1,13 @@
 'use strict'
 const crypto = require('crypto')
 
+const SM3_PASSWORD_METHOD = 3
+const SM3_SALT_OFFSET = 4
+const SM3_TOKEN_OFFSET = SM3_SALT_OFFSET + 64
+const SM3_ITERATION_OFFSET = SM3_TOKEN_OFFSET + 8
+const SM3_AUTH_DATA_LENGTH = SM3_ITERATION_OFFSET + 4
+const MAX_SM3_ITERATIONS = 10000000 // Matches the openGauss JDBC client limit.
+
 /**
  * RFC5802 algorithm implementation
  * reference: https://github.com/jackc/pgx/commit/3d247719df5910a2adcf935a5038efa26fde58e2#diff-e7952278d2dec72dcda153feed6236482904c063027f34c6474302b112e3d1c9
@@ -36,6 +43,44 @@ function RFC5802Algorithm(password, random64code, token, serverSignature, server
   const h = xorBetweenPassword(hmacResult, clientKey, clientKey.length)
 
   return bytesToHex(h)
+}
+
+async function gaussdbSm3PasswordHash(password, data) {
+  if (typeof password !== 'string' || password.length === 0) {
+    throw new Error('SM3 authentication requires a non-empty password')
+  }
+  if (data.length !== SM3_AUTH_DATA_LENGTH || data.readInt32BE(0) !== SM3_PASSWORD_METHOD) {
+    throw new Error('Invalid GaussDB SM3 authentication challenge')
+  }
+
+  const salt = data.toString('latin1', SM3_SALT_OFFSET, SM3_TOKEN_OFFSET)
+  const token = data.toString('latin1', SM3_TOKEN_OFFSET, SM3_ITERATION_OFFSET)
+  if (!/^[0-9a-f]{64}$/i.test(salt) || !/^[0-9a-f]{8}$/i.test(token)) {
+    throw new Error('Invalid GaussDB SM3 authentication salt or token')
+  }
+
+  const iterations = data.readInt32BE(SM3_ITERATION_OFFSET)
+  if (iterations < 1 || iterations > MAX_SM3_ITERATIONS) {
+    throw new RangeError('GaussDB SM3 authentication iteration count is out of range: ' + iterations)
+  }
+  if (typeof crypto.getHashes !== 'function' || !crypto.getHashes().includes('sm3')) {
+    throw new Error('GaussDB SM3 authentication requires SM3 support in the Node.js crypto runtime')
+  }
+
+  // GaussDB uses SM3 for StoredKey. Its PBKDF2 and HMAC steps use SHA-1 and SHA-256.
+  const saltedPassword = await new Promise((resolve, reject) => {
+    crypto.pbkdf2(password, Buffer.from(salt, 'hex'), iterations, 32, 'sha1', (err, key) => {
+      if (err) {
+        reject(err)
+      } else {
+        resolve(key)
+      }
+    })
+  })
+  const clientKey = getKeyFromHmac(saltedPassword, Buffer.from('Client Key'))
+  const storedKey = crypto.createHash('sm3').update(clientKey).digest()
+  const signature = getKeyFromHmac(storedKey, Buffer.from(token, 'hex'))
+  return xorBetweenPassword(signature, clientKey, clientKey.length).toString('hex')
 }
 
 /**
@@ -169,4 +214,4 @@ function bytesToHex(bytes) {
   return result
 }
 
-module.exports = { RFC5802Algorithm }
+module.exports = { RFC5802Algorithm, gaussdbSm3PasswordHash }
